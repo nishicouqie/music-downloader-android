@@ -117,7 +117,10 @@ class Job(
                 if (cancelled.get()) throw Http.CancelledException()
                 step++
                 stage("解析 ${want.uppercase()} 音源…", 5, totalSteps)
-                val audio = Sources.resolveAudio(sid, want, cfg) { m -> warn(m) }
+                val audio = Sources.resolveAudio(sid, want, cfg,
+                    keyword = "${d.optString("title")} ${d.optString("artist")}") { m -> warn(m) }
+                // 把实际走的音源通道记进 TXXX:SOURCE
+                val tag2 = tag.copy(source = "music.163.com / ${audio.channel}")
                 ev("type" to "channel", "info" to JSONObject().apply {
                     put("ext", audio.ext); put("channel", audio.channel)
                     put("level", audio.levelCn)
@@ -141,7 +144,7 @@ class Job(
                 // 7) 打标签 + 落盘
                 stage("写入标签与封面（${audio.ext.uppercase()}）…", 7, totalSteps)
                 val tagged = try {
-                    Tagger.write(tmp, tag); true
+                    Tagger.write(tmp, tag2); true
                 } catch (e: Exception) {
                     warn("标签写入失败：${e.message}（音频本身没问题）")
                     false

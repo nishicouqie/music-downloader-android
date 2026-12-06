@@ -359,12 +359,14 @@ function onJobEvent(evt) {
 
 function renderFileRows(j) {
   const { data, refs } = j;
+  const CH = { official: '官方通道', meting: 'Meting 镜像',
+               aggregator: '聚合接口', gequbao: 'gequbao 兜底', kuwo: '酷我兜底' };
   refs.files.innerHTML = data.files.map(f => `
     <div class="file-row">
       <span class="ext ${esc(f.ext)}">${esc(f.ext.toUpperCase())}</span>
       <div class="fr-info">
         <div class="fr-name">${esc(baseName(f.path))}</div>
-        <div class="fr-tags">${fmtBytes(f.size)} · ${esc(f.level || '')} · 封面 ${esc(f.cover || '—')} · 歌词 ${f.lyricLines || 0} 行</div>
+        <div class="fr-tags">${fmtBytes(f.size)} · ${esc(f.level || '')} · ${esc(CH[f.channel] || f.channel || '')} · 封面 ${esc(f.cover || '—')} · 歌词 ${f.lyricLines || 0} 行</div>
       </div>
     </div>`).join('');
 }
