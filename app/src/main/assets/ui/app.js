@@ -260,6 +260,7 @@ function createJob(id, song) {
       </div>
       <span class="st st-run"><span class="mini-spin"></span>准备中</span>
     </div>
+    <div class="tasks" hidden></div>
     <div class="stage" hidden><span class="mini-spin"></span><span class="stg"></span></div>
     <div class="bar" hidden><div class="bar-fill"></div></div>
     <div class="metrics" hidden></div>
@@ -270,6 +271,7 @@ function createJob(id, song) {
     title: el.querySelector('.job-title'),
     sub: el.querySelector('.job-sub'),
     side: el.querySelector('.st'),
+    tasks: el.querySelector('.tasks'),
     stage: el.querySelector('.stage'),
     stg: el.querySelector('.stg'),
     bar: el.querySelector('.bar'),
@@ -283,7 +285,7 @@ function createJob(id, song) {
 
   const data = {
     id, song, status: 'running', stage: '', progress: {},
-    notes: [], files: [], error: null,
+    notes: [], files: [], error: null, tasks: [],
   };
   S.jobs.set(id, { data, refs });
   if (song.cover) {
@@ -318,8 +320,31 @@ function onJobEvent(evt) {
       if (refs.side.classList.contains('st-run')) {
         refs.side.innerHTML = `<span class="mini-spin"></span>${badgeOf(evt.text)}`;
       }
-      if (!data.progress.total) { refs.bar.hidden = false; refs.fill.classList.add('indet'); }
+      if (!data.progress.total) {
+        refs.bar.hidden = false;
+        refs.fill.classList.add('indet');
+      }
       break;
+
+    /* 三条并发线：先声明全部，再逐个更新 */
+    case 'tasks':
+      data.tasks = (evt.items || []).map((it) => ({ ...it }));
+      renderTasks(j);
+      break;
+
+    case 'task': {
+      let row = data.tasks.find((t) => t.key === evt.key);
+      if (!row) {
+        row = { key: evt.key, label: evt.label || '', state: 'running', detail: '' };
+        data.tasks.push(row);
+      }
+      if (evt.label) row.label = evt.label;
+      if (evt.state) row.state = evt.state;
+      if (evt.detail !== undefined) row.detail = evt.detail;
+      renderTasks(j);
+      break;
+    }
+
     case 'meta':
       refs.title.textContent = evt.meta.title;
       refs.sub.textContent = [evt.meta.artist, evt.meta.album,
@@ -355,6 +380,34 @@ function onJobEvent(evt) {
         `<div class="warn-row">${I.warn}<span>${esc(n.text)}</span></div>`).join('');
       break;
   }
+}
+
+/* 三条并发线的状态标记。
+ * 标记用 tk-mk-*，状态用 tk-*，两者不能重名——
+ * 否则标记的 width:12px 会作用到整行，把文字裁掉。 */
+const TASK_MARK = {
+  running: '<span class="tk-mk tk-mk-running mini-spin"></span>',
+  waiting: '<span class="tk-mk tk-mk-waiting"></span>',
+  done: '<span class="tk-mk tk-mk-done">✓</span>',
+  failed: '<span class="tk-mk tk-mk-failed">✕</span>',
+  skipped: '<span class="tk-mk tk-mk-skipped">–</span>',
+};
+
+function renderTasks(j) {
+  const { data, refs } = j;
+  if (!refs.tasks) return;
+  if (!data.tasks.length) {
+    refs.tasks.hidden = true;
+    return;
+  }
+  refs.tasks.hidden = false;
+  refs.tasks.innerHTML = data.tasks.map((t) => {
+    const mark = TASK_MARK[t.state] || TASK_MARK.waiting;
+    const cls = 'tk tk-' + (t.state || 'waiting');
+    const detail = t.detail
+      ? `<span class="tk-detail">${esc(t.detail)}</span>` : '';
+    return `<div class="${cls}">${mark}<span class="tk-label">${esc(t.label || '')}</span>${detail}</div>`;
+  }).join('');
 }
 
 function renderFileRows(j) {
@@ -506,7 +559,7 @@ function syncUI() {
   $('#setLyrics').checked = d.embedLyrics !== false;
   $('#setLrc').checked = d.writeLrc !== false;
   $('#aboutText').textContent =
-    `音乐下载器 Android 版 v${d.version || '1.0'}　(Android API ${d.sdkInt || '?'})`;
+    `音乐下载器 Android 版 v${d.version || '?'}　(Android API ${d.sdkInt || '?'})`;
   renderCookies();
 }
 

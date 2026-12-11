@@ -11,8 +11,13 @@ android {
         applicationId = "com.nishicouqie.musicdl"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
+    }
+
+    buildFeatures {
+        // 让 Bridge 能读到 VERSION_NAME，避免版本号两处维护走样
+        buildConfig = true
     }
 
     signingConfigs {

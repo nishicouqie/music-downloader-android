@@ -21,7 +21,10 @@ class Bridge(private val act: MainActivity, private val web: WebView) {
     private val main = Handler(Looper.getMainLooper())
 
     companion object {
-        const val VERSION = "1.0"
+        // 从 BuildConfig 读，避免和 build.gradle.kts 里的 versionName 脱节
+        // （之前硬编码成 "1.0"，实际已经是 1.1 了，界面上还显示旧版本）
+        val VERSION: String
+            get() = BuildConfig.VERSION_NAME.ifBlank { "1.0" }
     }
 
     fun emit(o: JSONObject) {
